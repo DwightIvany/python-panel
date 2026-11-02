@@ -7,13 +7,7 @@ interface PythonPanelSettings {
 }
 
 const DEFAULT_SETTINGS: PythonPanelSettings = {
-	scripts: [
-		"software/python/obsidian-scripts/copy-focus-to-weekly.py",
-		"software/python/obsidian-scripts/99clean.py",
-		"software/python/obsidian-scripts/remove-empty-sections.py",
-		"software/python/obsidian-scripts/remove-due-block.py",
-		"software/python/obsidian-scripts/cleanup-latest-weekly.py"
-	]
+	scripts: ["example.py"]
 };
 
 /** ISO-8601 week number (weeks start Monday; week 1 contains Jan 4th). */
@@ -116,7 +110,17 @@ export default class PythonPanelPlugin extends Plugin {
 
 	async loadSettings() {
 		const data = await this.loadData() as Partial<PythonPanelSettings> | null;
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+		const scripts = data?.scripts;
+		this.settings = {
+			scripts: Array.isArray(scripts)
+				? scripts.filter((entry): entry is string => typeof entry === "string")
+				: [...DEFAULT_SETTINGS.scripts]
+		};
+		// Recreate data.json when it is missing or invalid so the configured
+		// list exists on disk (and syncs) instead of silently living in memory.
+		if (!Array.isArray(scripts)) {
+			await this.saveSettings();
+		}
 	}
 
 	async saveSettings() {

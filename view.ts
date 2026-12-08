@@ -120,7 +120,18 @@ export class PythonPanelView extends ItemView {
 		vaultPath: string,
 		activeFilePath: string | null
 	): Promise<void> {
-		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		// Clicking a panel button moves workspace focus to the panel leaf, so the
+		// active view is often not the markdown note; scan all leaves instead.
+		// Skip views whose editor is not initialized yet (background tabs).
+		let view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (!view || !view.editor) {
+			view = null;
+			this.app.workspace.iterateAllLeaves((leaf) => {
+				if (!view && leaf.view instanceof MarkdownView && leaf.view.editor) {
+					view = leaf.view;
+				}
+			});
+		}
 		if (!view) {
 			throw new Error("Open a markdown note first.");
 		}
